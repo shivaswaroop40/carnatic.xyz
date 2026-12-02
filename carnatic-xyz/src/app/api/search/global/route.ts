@@ -4,7 +4,6 @@ import { like } from "drizzle-orm";
 import { ragas, compositions, composers, questions } from "../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function GET(request: NextRequest) {
 	const url = request.url ? new URL(request.url) : new URL("http://localhost");

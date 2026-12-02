@@ -4,7 +4,6 @@ import { eq, desc } from "drizzle-orm";
 import { userAudios } from "../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function GET(request: NextRequest) {
 	const { env } = getCloudflareContext();

@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { questions } from "../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function GET(
 	_request: NextRequest,

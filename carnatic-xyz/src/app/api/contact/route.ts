@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export const runtime = "edge";
 
 const TO_EMAIL = "contact-me@shivu.io";
 const RESEND_API = "https://api.resend.com/emails";

@@ -4,7 +4,6 @@ import { asc, count } from "drizzle-orm";
 import { composers } from "../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;

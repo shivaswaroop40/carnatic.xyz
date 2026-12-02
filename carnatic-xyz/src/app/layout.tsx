@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { SiteNav } from "@/components/SiteNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
+import { hasValidClerkKey } from "@/lib/clerk-key";
 
 const geistSans = Geist({
 	variable: "--font-geist-sans",
@@ -28,16 +29,6 @@ export const metadata: Metadata = {
 	description:
 		"Explore ragas, learn kritis, discover composers, and practice with shruti and tala. A platform for Carnatic music.",
 };
-
-function hasValidClerkKey(): boolean {
-	const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-	return (
-		typeof key === "string" &&
-		key.length > 20 &&
-		(key.startsWith("pk_test_") || key.startsWith("pk_live_")) &&
-		!key.includes("placeholder")
-	);
-}
 
 export default function RootLayout({
 	children,

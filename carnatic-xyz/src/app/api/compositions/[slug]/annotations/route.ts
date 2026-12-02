@@ -5,7 +5,6 @@ import { eq, desc } from "drizzle-orm";
 import { compositions, annotations } from "../../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function GET(
 	_request: NextRequest,
