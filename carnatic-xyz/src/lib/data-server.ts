@@ -224,3 +224,89 @@ export async function getCompositionsFromDb(params?: {
 		return emptyCompositions();
 	}
 }
+
+/** All composers with the fields the composers list shows. */
+export async function getComposerProfilesFromDb() {
+	const env = await getEnv();
+	if (!env) return [];
+	const db = getDb(env.DB);
+	try {
+		const [list, works] = await Promise.all([
+			db.select().from(composers).orderBy(asc(composers.name)),
+			db
+				.select({ composerId: compositions.composerId, value: count(compositions.id) })
+				.from(compositions)
+				.groupBy(compositions.composerId),
+		]);
+		const workCount = new Map(works.map((w) => [w.composerId, w.value]));
+		return list.map((c) => ({
+			id: c.id,
+			name: c.name,
+			slug: c.slug,
+			period: c.period,
+			language: c.language,
+			biography: c.biography,
+			works: workCount.get(c.id) ?? 0,
+		}));
+	} catch (err) {
+		console.error("[getComposerProfilesFromDb]", err);
+		return [];
+	}
+}
+
+/** One composer and their compositions, or null when the slug is unknown. */
+export async function getComposerBySlugFromDb(slug: string) {
+	const env = await getEnv();
+	if (!env) return null;
+	const db = getDb(env.DB);
+	try {
+		const [composer] = await db
+			.select()
+			.from(composers)
+			.where(eq(composers.slug, slug))
+			.limit(1);
+		if (!composer) return null;
+		const works = await db
+			.select({
+				id: compositions.id,
+				title: compositions.title,
+				slug: compositions.slug,
+				tala: compositions.tala,
+				type: compositions.type,
+				language: compositions.language,
+				ragaName: ragas.name,
+				ragaSlug: ragas.slug,
+			})
+			.from(compositions)
+			.leftJoin(ragas, eq(compositions.ragaId, ragas.id))
+			.where(eq(compositions.composerId, composer.id))
+			.orderBy(asc(compositions.title));
+		return { composer, works };
+	} catch (err) {
+		console.error("[getComposerBySlugFromDb]", err);
+		return null;
+	}
+}
+
+/** Slugs of everything that has its own page, for the sitemap. */
+export async function getAllSlugsFromDb() {
+	const env = await getEnv();
+	const empty = { ragas: [] as string[], compositions: [] as string[], composers: [] as string[] };
+	if (!env) return empty;
+	const db = getDb(env.DB);
+	try {
+		const [r, k, c] = await Promise.all([
+			db.select({ slug: ragas.slug }).from(ragas),
+			db.select({ slug: compositions.slug }).from(compositions),
+			db.select({ slug: composers.slug }).from(composers),
+		]);
+		return {
+			ragas: r.map((x) => x.slug),
+			compositions: k.map((x) => x.slug),
+			composers: c.map((x) => x.slug),
+		};
+	} catch (err) {
+		console.error("[getAllSlugsFromDb]", err);
+		return empty;
+	}
+}

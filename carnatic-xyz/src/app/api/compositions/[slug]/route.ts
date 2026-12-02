@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { compositions, ragas } from "../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 /** Make composition record JSON-serializable for Edge (Date, BigInt, undefined) */
 function serializeRow(comp: Record<string, unknown>): Record<string, unknown> {

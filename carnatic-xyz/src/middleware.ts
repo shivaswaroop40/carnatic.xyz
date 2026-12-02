@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import type { NextFetchEvent } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { hasValidClerkKey } from "@/lib/clerk-key";
 
 const isPublicRoute = createRouteMatcher([
 	"/",
@@ -24,16 +25,6 @@ const isPublicRoute = createRouteMatcher([
 	"/api/health",
 	"/api/contact",
 ]);
-
-function hasValidClerkKey(): boolean {
-	const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-	return (
-		typeof key === "string" &&
-		key.length > 20 &&
-		(key.startsWith("pk_test_") || key.startsWith("pk_live_")) &&
-		!key.includes("placeholder")
-	);
-}
 
 const clerkHandler = clerkMiddleware(async (auth, request) => {
 	if (!isPublicRoute(request)) {

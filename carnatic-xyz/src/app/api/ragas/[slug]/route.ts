@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { ragas } from "../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 function serializeRaga(row: Record<string, unknown>): Record<string, unknown> {
 	const out: Record<string, unknown> = {};

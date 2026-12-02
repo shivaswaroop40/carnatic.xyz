@@ -13,6 +13,7 @@ const NAV_LINKS = [
 	{ href: "/", label: "Home" },
 	{ href: "/ragas", label: "Ragas" },
 	{ href: "/compositions", label: "Compositions" },
+	{ href: "/composers", label: "Composers" },
 	{ href: "/community", label: "Community" },
 	{ href: "/contact", label: "Contact" },
 ];

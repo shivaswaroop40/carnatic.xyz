@@ -5,7 +5,6 @@ import { eq, desc, and } from "drizzle-orm";
 import { ragas, comments } from "../../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 function getEnv() {
 	try {

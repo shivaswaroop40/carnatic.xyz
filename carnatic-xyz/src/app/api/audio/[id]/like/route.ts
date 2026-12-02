@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import { userAudios } from "../../../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function POST(
 	_request: NextRequest,

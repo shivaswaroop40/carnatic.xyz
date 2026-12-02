@@ -4,7 +4,6 @@ import { eq, desc, asc, like, or, and, count } from "drizzle-orm";
 import { compositions } from "../../../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
-export const runtime = "edge";
 
 export async function GET(request: NextRequest) {
 	let env: { DB?: D1Database } | undefined;
