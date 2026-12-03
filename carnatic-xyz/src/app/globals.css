@@ -146,6 +146,13 @@
 	}
 }
 
+/* Page column: centred, with side padding, on every page that uses `container`. */
+@utility container {
+	margin-inline: auto;
+	padding-inline: 1.5rem;
+	max-width: 66rem;
+}
+
 @layer utilities {
 	.font-heading {
 		font-family: var(--font-heading-serif), var(--font-geist-sans), serif;
