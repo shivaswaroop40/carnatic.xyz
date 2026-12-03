@@ -310,3 +310,66 @@ export async function getAllSlugsFromDb() {
 		return empty;
 	}
 }
+
+/** One raga with the compositions set in it, or null when the slug is unknown. */
+export async function getRagaBySlugFromDb(slug: string) {
+	const env = await getEnv();
+	if (!env) return null;
+	const db = getDb(env.DB);
+	try {
+		const [raga] = await db.select().from(ragas).where(eq(ragas.slug, slug)).limit(1);
+		if (!raga) return null;
+		const works = await db
+			.select({
+				id: compositions.id,
+				title: compositions.title,
+				slug: compositions.slug,
+				tala: compositions.tala,
+				composerName: composers.name,
+				composerSlug: composers.slug,
+			})
+			.from(compositions)
+			.leftJoin(composers, eq(compositions.composerId, composers.id))
+			.where(eq(compositions.ragaId, raga.id))
+			.orderBy(asc(compositions.title));
+		const janyas = await db
+			.select({ name: ragas.name, slug: ragas.slug })
+			.from(ragas)
+			.where(and(eq(ragas.melakarta, raga.name), eq(ragas.type, "janya")))
+			.orderBy(asc(ragas.name));
+		const [parent] = raga.melakarta
+			? await db
+					.select({ name: ragas.name, slug: ragas.slug })
+					.from(ragas)
+					.where(eq(ragas.name, raga.melakarta))
+					.limit(1)
+			: [];
+		return { raga, works, janyas, parent: parent ?? null };
+	} catch (err) {
+		console.error("[getRagaBySlugFromDb]", err);
+		return null;
+	}
+}
+
+/** How many ragas, compositions and composers the site holds. */
+export async function getCountsFromDb() {
+	const env = await getEnv();
+	const empty = { ragas: 0, compositions: 0, composers: 0 };
+	if (!env) return empty;
+	const db = getDb(env.DB);
+	try {
+		const [r, k, c] = await Promise.all([
+			db.select({ value: count(ragas.id) }).from(ragas),
+			db.select({ value: count(compositions.id) }).from(compositions),
+			db.select({ value: count(composers.id) }).from(composers),
+		]);
+		return {
+			ragas: r[0]?.value ?? 0,
+			compositions: k[0]?.value ?? 0,
+			composers: c[0]?.value ?? 0,
+		};
+	} catch (err) {
+		console.error("[getCountsFromDb]", err);
+		return empty;
+	}
+}
