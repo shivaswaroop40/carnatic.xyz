@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Swaras } from "@/components/ragas/Swaras";
+import { chakraOf } from "@/lib/raga-structure";
 
 export interface RagaRow {
 	id: number;
@@ -87,8 +88,18 @@ export function RagasClient({ ragas }: { ragas: RagaRow[] }) {
 				</p>
 			) : (
 				<ul className="border-t border-border">
-					{shown.map((r) => (
+					{shown.map((r, i) => {
+						// In the melakarta view, mark where each chakra of six begins.
+						const chakra = kind === "melakarta" && !q.trim() && r.number ? chakraOf(r.number) : null;
+						const prev = i > 0 ? shown[i - 1].number : null;
+						const startsChakra = chakra && (prev === null || chakraOf(prev).index !== chakra.index);
+						return (
 						<li key={r.id} className="border-b border-border">
+							{startsChakra && chakra && (
+								<p className="border-b border-border bg-muted/50 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:px-3">
+									Chakra {chakra.index} · {chakra.name}
+								</p>
+							)}
 							<Link
 								href={`/ragas/${r.slug}`}
 								className="grid gap-x-6 gap-y-1.5 py-4 transition-colors hover:bg-muted/50 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:px-3 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,1fr)]"
@@ -114,7 +125,8 @@ export function RagasClient({ ragas }: { ragas: RagaRow[] }) {
 								</p>
 							</Link>
 						</li>
-					))}
+						);
+					})}
 				</ul>
 			)}
 		</>

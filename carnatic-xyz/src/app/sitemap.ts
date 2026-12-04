@@ -3,8 +3,8 @@ import { getAllSlugsFromDb } from "@/lib/data-server";
 
 const BASE = "https://carnatic.xyz";
 const STATIC_PATHS = [
-	"", "/ragas", "/compositions", "/composers", "/learn", "/learn/questions",
-	"/learn/tools/metronome", "/learn/tools/tanpura", "/community", "/credits",
+	"", "/ragas", "/compositions", "/composers", "/learn",
+	"/learn/tools/metronome", "/learn/tools/tanpura", "/credits",
 	"/contribute", "/contact",
 ];
 

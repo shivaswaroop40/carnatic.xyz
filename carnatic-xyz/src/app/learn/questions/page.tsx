@@ -44,7 +44,7 @@ export default function LearnQuestionsPage() {
 				href="/learn"
 				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
-				← Learning Hub
+				← Learn
 			</Link>
 			<div className="mb-6 flex items-center justify-between">
 				<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">Q&A</h1>

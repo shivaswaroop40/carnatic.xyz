@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HomeSearch } from "@/components/HomeSearch";
-import { getCountsFromDb } from "@/lib/data-server";
+import { ScalePlayer } from "@/components/ragas/ScalePlayer";
+import { getCountsFromDb, getRagaBySlugFromDb } from "@/lib/data-server";
 
 const TRIES = [
 	{ href: "/ragas/kalyani", label: "Kalyani" },
@@ -10,13 +11,13 @@ const TRIES = [
 ];
 
 export default async function Home() {
-	const counts = await getCountsFromDb();
+	const [counts, featured] = await Promise.all([getCountsFromDb(), getRagaBySlugFromDb("kalyani")]);
 	const collections = [
 		{
 			href: "/ragas",
 			count: counts.ragas,
 			title: "Ragas",
-			text: "Scales you can hear, with the kritis set in each.",
+			text: "Scales you can play, with the kritis set in each.",
 			link: "Browse ragas",
 		},
 		{
@@ -70,20 +71,27 @@ export default async function Home() {
 				))}
 			</section>
 
-			<section className="mb-20 grid items-center gap-6 rounded-2xl border border-border bg-card p-7 sm:grid-cols-[1fr_auto]">
-				<div>
-					<p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-						Hear a scale
+			{featured && (
+				<section className="mb-20">
+					<div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+						<h2 className="font-heading text-3xl font-semibold text-foreground">
+							Hear a raga: {featured.raga.name}
+						</h2>
+						<Link href={`/ragas/${featured.raga.slug}`} className="font-medium text-primary hover:underline">
+							More about {featured.raga.name} →
+						</Link>
+					</div>
+					<p className="mb-5 max-w-2xl text-muted-foreground">
+						Every raga here can be played, ascending and descending, on a synthesised violin: with
+						gamakas, or as plain notes.
 					</p>
-					<h2 className="font-heading mt-1.5 text-3xl font-semibold text-foreground">Kalyani</h2>
-					<p className="mt-1 text-muted-foreground">
-						The 65th melakarta, played on a synthesised violin with its gamakas.
-					</p>
-				</div>
-				<Link href="/ragas/kalyani" className="font-medium text-primary hover:underline">
-					Open Kalyani →
-				</Link>
-			</section>
+					<ScalePlayer
+						slug={featured.raga.slug}
+						arohanam={featured.raga.arohanam}
+						avarohanam={featured.raga.avarohanam}
+					/>
+				</section>
+			)}
 		</div>
 	);
 }

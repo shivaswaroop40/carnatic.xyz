@@ -8,6 +8,9 @@ export function SiteFooter() {
 					<Link href="/credits" className="hover:text-foreground underline-offset-4 hover:underline">
 						Credits
 					</Link>
+					<Link href="/contact" className="hover:text-foreground underline-offset-4 hover:underline">
+						Contact
+					</Link>
 					<Link href="/contribute" className="hover:text-foreground underline-offset-4 hover:underline">
 						Contribute
 					</Link>

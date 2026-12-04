@@ -4,15 +4,15 @@ export default function LearnPage() {
 	return (
 		<div className="container pb-20 pt-10 sm:pt-12">
 			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-				Learning Hub
+				Learn
 			</h1>
 			<p className="text-muted-foreground mb-8 max-w-xl">
-				Set shruti and practice. Explore tala tools and community Q&A.
+				A drone to set your shruti and a metronome with tala presets.
 			</p>
 			<div className="flex flex-wrap gap-6">
 				<Link
 					href="/learn/tools/tanpura"
-					className="flex-1 min-w-[220px] rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:bg-accent/50 hover:border-primary/30"
+					className="min-w-[220px] flex-1 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:bg-accent/50 hover:border-primary/30"
 				>
 					<h2 className="font-heading font-semibold text-foreground">
 						Shruti
@@ -23,24 +23,13 @@ export default function LearnPage() {
 				</Link>
 				<Link
 					href="/learn/tools/metronome"
-					className="flex-1 min-w-[220px] rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:bg-accent/50 hover:border-primary/30"
+					className="min-w-[220px] flex-1 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:bg-accent/50 hover:border-primary/30"
 				>
 					<h2 className="font-heading font-semibold text-foreground">
 						Metronome
 					</h2>
 					<p className="text-muted-foreground mt-1 text-sm">
 						Metronome with tala presets for practice.
-					</p>
-				</Link>
-				<Link
-					href="/learn/questions"
-					className="flex-1 min-w-[220px] rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:bg-accent/50 hover:border-primary/30"
-				>
-					<h2 className="font-heading font-semibold text-foreground">
-						Q&A
-					</h2>
-					<p className="text-muted-foreground mt-1 text-sm">
-						Ask and answer questions from the community.
 					</p>
 				</Link>
 			</div>

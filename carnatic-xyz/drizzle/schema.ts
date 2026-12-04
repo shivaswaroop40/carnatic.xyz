@@ -69,6 +69,7 @@ export const compositions = sqliteTable(
 		lyricsOriginal: text("lyrics_original").notNull(),
 		lyricsTransliterated: text("lyrics_transliterated"),
 		lyricsTranslated: text("lyrics_translated"),
+		lyricsSource: text("lyrics_source"),
 		meaning: text("meaning"),
 		notation: text("notation"),
 		audioUrl: text("audio_url"),

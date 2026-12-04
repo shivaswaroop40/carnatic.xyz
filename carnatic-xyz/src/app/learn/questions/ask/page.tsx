@@ -49,7 +49,7 @@ export default function AskQuestionPage() {
 				href="/learn"
 				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
-				← Learning Hub
+				← Learn
 			</Link>
 			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">Ask a question</h1>
 			<form onSubmit={handleSubmit} className="space-y-4">

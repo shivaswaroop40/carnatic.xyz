@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /** Section headers inside stored lyrics: Pallavi, Anupallavi, Charanam 2, and so on. */
-const SECTION_HEADER = /^(Pallavi|Anupallavi|Charanam\s*\d*|Charanaṃ\s*\d*|caraNam\s*\d*|Chittaswaram|Madhyamakala\s*\w*|Chorus|Refrain)\s*:?\s*$/i;
+const SECTION_HEADER = /^((?:Anupallavi |Charanam )?Madhyamakala Sahityam|Pallavi|Anupallavi|Charanam\s*\d*|Charanaṃ\s*\d*|caraNam\s*\d*|Chittaswaram|Madhyamakala\s*\w*|Svara Sahityam|Chorus|Refrain)\s*:?\s*$/i;
 
 function sections(text: string): { title: string | null; content: string }[] {
 	const out: { title: string | null; content: string }[] = [];
@@ -100,6 +100,7 @@ export default async function CompositionPage({ params }: { params: Params }) {
 	const meaning = realLyrics(c.meaning);
 	const notation = realLyrics(c.notation);
 	const hasLyrics = !!(original || transliterated || translated);
+	const source = c.lyricsSource && /^https?:\/\//.test(c.lyricsSource) ? c.lyricsSource : null;
 	const links = renditions(c.renditionUrls);
 	const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(
 		[c.title, raga?.name, composer?.name].filter(Boolean).join(" "),
@@ -154,6 +155,15 @@ export default async function CompositionPage({ params }: { params: Params }) {
 						/>
 					)}
 					{translated && <Lyrics heading="Translation" text={translated} />}
+					{hasLyrics && source && (
+						<p className="-mt-4 mb-10 text-sm text-muted-foreground">
+							Text as given on{" "}
+							<a href={source} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+								{new URL(source).hostname.replace(/^www\./, "")} ↗
+							</a>
+							. See <Link href="/credits" className="text-primary hover:underline">credits</Link>.
+						</p>
+					)}
 					{meaning && (
 						<section className="mb-10">
 							<h2 className="font-heading mb-4 text-2xl font-semibold text-foreground">Meaning</h2>

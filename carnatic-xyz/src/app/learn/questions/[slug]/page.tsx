@@ -82,7 +82,7 @@ export default function QuestionDetailPage() {
 				href="/learn"
 				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
-				← Learning Hub
+				← Learn
 			</Link>
 			<Link href="/learn/questions" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
 				← Q&A

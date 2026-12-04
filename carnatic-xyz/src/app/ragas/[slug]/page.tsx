@@ -6,6 +6,7 @@ import { ScalePlayer } from "@/components/ragas/ScalePlayer";
 import { getRagaBySlugFromDb } from "@/lib/data-server";
 import { RAGA_ALIASES } from "@/lib/gamaka/rules";
 import { melakartaNumber } from "@/lib/gamaka/scale";
+import { chakraOf, ragaStructure } from "@/lib/raga-structure";
 
 type Params = Promise<{ slug: string }>;
 
@@ -52,7 +53,21 @@ export default async function RagaPage({ params }: { params: Params }) {
 		phrases = [];
 	}
 
-	const hasAside = !!about || !!parent || janyas.length > 0 || phrases.length > 0;
+	const structure = ragaStructure(raga.arohanam, raga.avarohanam);
+	const chakra = number ? chakraOf(number) : null;
+	const shape = structure
+		? [
+				structure.jati ? `${structure.jati} (${structure.counts})` : structure.counts,
+				structure.vakra === "both"
+					? "vakra both ways"
+					: structure.vakra
+						? `vakra in the ${structure.vakra}`
+						: null,
+			]
+				.filter(Boolean)
+				.join(", ")
+		: null;
+	const hasAside = !!about || !!parent || janyas.length > 0 || phrases.length > 0 || !!structure;
 
 	return (
 		<div className="container pb-20 pt-10 sm:pt-12">
@@ -101,11 +116,37 @@ export default async function RagaPage({ params }: { params: Params }) {
 
 				{hasAside && (
 				<aside>
-					<h2 className="font-heading mb-3 text-2xl font-semibold text-foreground">
-						{about ? "About" : "Related ragas"}
-					</h2>
+					<h2 className="font-heading mb-3 text-2xl font-semibold text-foreground">About</h2>
 					{about && <p className="mb-4 text-muted-foreground">{about}</p>}
-					<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+					<dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-[15px]">
+						{shape && (
+							<>
+								<dt className="text-muted-foreground">Scale</dt>
+								<dd>{shape}</dd>
+							</>
+						)}
+						{chakra && (
+							<>
+								<dt className="text-muted-foreground">Chakra</dt>
+								<dd>
+									{chakra.name}, the {ordinal(chakra.index)} of twelve
+								</dd>
+							</>
+						)}
+						{structure && (
+							<>
+								<dt className="text-muted-foreground">Swaras</dt>
+								<dd>
+									<ul className="space-y-0.5">
+										{structure.swaras
+											.filter((sw) => sw.name !== "S" && sw.name !== "P")
+											.map((sw) => (
+												<li key={sw.name}>{sw.full}</li>
+											))}
+									</ul>
+								</dd>
+							</>
+						)}
 						{parent && (
 							<>
 								<dt className="text-muted-foreground">Parent</dt>
@@ -150,4 +191,9 @@ export default async function RagaPage({ params }: { params: Params }) {
 			</section>
 		</div>
 	);
+}
+
+function ordinal(n: number): string {
+	const words = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+	return words[n] ?? String(n);
 }

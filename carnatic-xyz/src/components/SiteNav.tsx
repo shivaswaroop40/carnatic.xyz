@@ -15,8 +15,6 @@ const NAV_LINKS = [
 	{ href: "/compositions", label: "Compositions" },
 	{ href: "/composers", label: "Composers" },
 	{ href: "/learn", label: "Learn" },
-	{ href: "/community", label: "Community" },
-	{ href: "/contact", label: "Contact" },
 ];
 
 export function SiteNav() {
