@@ -140,14 +140,14 @@ export default function ShrutiPage() {
 	};
 
 	return (
-		<div className="container mx-auto max-w-md py-8">
+		<div className="container pb-20 pt-10 sm:pt-12 [&>*]:max-w-md">
 			<Link
 				href="/learn"
-				className="text-muted-foreground hover:text-foreground mb-4 inline-block text-sm underline"
+				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
 				← Learning Hub
 			</Link>
-			<h1 className="font-heading mb-2 text-3xl font-bold text-foreground">
+			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">
 				Shruti
 			</h1>
 			<p className="text-muted-foreground mb-6 text-sm">

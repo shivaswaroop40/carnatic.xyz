@@ -30,7 +30,7 @@ export function HomeSearch() {
 				className="flex w-full max-w-xl items-center gap-3 rounded-2xl border-[1.5px] border-foreground bg-card px-5 py-4 text-left text-lg text-muted-foreground transition-shadow hover:shadow-md"
 			>
 				<Search className="size-5 shrink-0" aria-hidden />
-				<span>Search ragas and compositions</span>
+				<span>Search ragas, kritis, composers</span>
 				<kbd className="ml-auto hidden rounded-md border border-border px-1.5 py-0.5 font-sans text-xs sm:block">
 					/
 				</kbd>

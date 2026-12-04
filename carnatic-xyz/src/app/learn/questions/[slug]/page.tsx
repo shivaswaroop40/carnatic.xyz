@@ -64,10 +64,10 @@ export default function QuestionDetailPage() {
 		}
 	};
 
-	if (loading) return <div className="container mx-auto py-8">Loading…</div>;
+	if (loading) return <div className="container pb-20 pt-10 sm:pt-12">Loading…</div>;
 	if (!question) {
 		return (
-			<div className="container mx-auto py-8">
+			<div className="container pb-20 pt-10 sm:pt-12">
 				<p className="text-destructive">Question not found</p>
 				<Link href="/learn/questions" className="text-primary mt-2 inline-block underline">
 					Back to Q&A
@@ -77,18 +77,18 @@ export default function QuestionDetailPage() {
 	}
 
 	return (
-		<div className="container mx-auto max-w-3xl py-8">
+		<div className="container pb-20 pt-10 sm:pt-12 [&>*]:max-w-3xl">
 			<Link
 				href="/learn"
-				className="text-muted-foreground hover:text-foreground mb-2 inline-block text-sm underline"
+				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
 				← Learning Hub
 			</Link>
-			<Link href="/learn/questions" className="text-muted-foreground mb-4 inline-block text-sm underline">
+			<Link href="/learn/questions" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">
 				← Q&A
 			</Link>
 			<article className="mb-8 rounded-lg border p-6">
-				<h1 className="text-2xl font-bold">{String(question.title)}</h1>
+				<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">{String(question.title)}</h1>
 				<p className="text-muted-foreground mt-2 text-sm">
 					{String(question.username)} · {(question.upvotes as number) ?? 0} votes
 				</p>

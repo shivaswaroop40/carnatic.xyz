@@ -44,14 +44,14 @@ export default function AskQuestionPage() {
 	};
 
 	return (
-		<div className="container mx-auto max-w-2xl py-8">
+		<div className="container pb-20 pt-10 sm:pt-12 [&>*]:max-w-2xl">
 			<Link
 				href="/learn"
-				className="text-muted-foreground hover:text-foreground mb-4 inline-block text-sm underline"
+				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
 				← Learning Hub
 			</Link>
-			<h1 className="mb-6 text-3xl font-bold">Ask a question</h1>
+			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">Ask a question</h1>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<div>
 					<Label htmlFor="title">Title</Label>

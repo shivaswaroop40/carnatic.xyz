@@ -1,76 +1,122 @@
 "use client";
 
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { RagaFilters, type RagaFiltersState } from "@/components/ragas/RagaFilters";
-import { RagaGrid } from "@/components/ragas/RagaGrid";
-import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/Pagination";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { Swaras } from "@/components/ragas/Swaras";
 
 export interface RagaRow {
 	id: number;
 	name: string;
 	slug: string;
-	type: string;
-	description: string | null;
-	prahar: string | null;
-	rasa: string | null;
+	arohanam: string;
+	avarohanam: string;
+	works: number;
+	isMela: boolean;
+	/** Melakarta number, for melakartas. */
+	number: number | null;
+	/** Parent melakarta for a janya; the formal name for a melakarta listed under its everyday name. */
+	parent: string | null;
 }
 
-interface RagasClientProps {
-	initialRagas: RagaRow[];
-	initialPagination: { total: number; limit: number; offset: number; hasMore: boolean };
-}
+type Kind = "all" | "melakarta" | "janya";
 
-export function RagasClient({
-	initialRagas,
-	initialPagination,
-}: RagasClientProps) {
-	const router = useRouter();
-	const pathname = usePathname();
-	const searchParams = useSearchParams();
-	const type = searchParams.get("type") || "";
-	const sort = searchParams.get("sort") || "name";
-	const q = searchParams.get("q") || "";
-	const limit = Math.min(
-		100,
-		Math.max(1, parseInt(searchParams.get("limit") || String(DEFAULT_PAGE_SIZE), 10)),
-	);
+const KINDS: { value: Kind; label: string }[] = [
+	{ value: "all", label: "All" },
+	{ value: "melakarta", label: "Melakarta" },
+	{ value: "janya", label: "Janya" },
+];
 
-	const filters: RagaFiltersState = { type, sort, q };
+export function RagasClient({ ragas }: { ragas: RagaRow[] }) {
+	const [q, setQ] = useState("");
+	const [kind, setKind] = useState<Kind>("all");
 
-	function updateFilters(next: RagaFiltersState) {
-		const params = new URLSearchParams(searchParams.toString());
-		params.set("type", next.type || "");
-		params.set("sort", next.sort);
-		params.set("q", next.q || "");
-		params.set("offset", "0");
-		router.replace(`${pathname}?${params.toString()}`);
-	}
-
-	const queryParams: Record<string, string> = {};
-	if (filters.type) queryParams.type = filters.type;
-	if (filters.sort) queryParams.sort = filters.sort;
-	if (filters.q) queryParams.q = filters.q;
+	const shown = useMemo(() => {
+		const needle = q.trim().toLowerCase();
+		const list = ragas.filter((r) => {
+			if (kind === "melakarta" && !r.isMela) return false;
+			if (kind === "janya" && r.isMela) return false;
+			if (!needle) return true;
+			return r.name.toLowerCase().includes(needle) || (r.parent ?? "").toLowerCase().includes(needle);
+		});
+		if (kind === "melakarta") {
+			return [...list].sort((a, b) => (a.number ?? 99) - (b.number ?? 99));
+		}
+		return list;
+	}, [ragas, q, kind]);
 
 	return (
-		<div className="container mx-auto py-8">
-			<h1 className="font-heading mb-6 text-3xl font-bold text-foreground">Ragas</h1>
-			<div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-				<aside className="lg:border-r lg:pr-6">
-					<RagaFilters value={filters} onChange={updateFilters} />
-				</aside>
-				<div>
-					<RagaGrid ragas={initialRagas} />
-					{initialPagination.total > limit && (
-						<Pagination
-							total={initialPagination.total}
-							limit={initialPagination.limit}
-							offset={initialPagination.offset}
-							basePath="/ragas"
-							queryParams={queryParams}
-						/>
-					)}
+		<>
+			<div className="mb-6 flex flex-wrap items-center gap-3">
+				<label className="relative block w-full sm:w-80">
+					<span className="sr-only">Search ragas</span>
+					<Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+					<input
+						type="search"
+						value={q}
+						onChange={(e) => setQ(e.target.value)}
+						placeholder="Search by raga or parent"
+						className="h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+					/>
+				</label>
+				<div className="flex gap-1.5" role="group" aria-label="Kind of raga">
+					{KINDS.map((k) => (
+						<button
+							key={k.value}
+							type="button"
+							aria-pressed={kind === k.value}
+							onClick={() => setKind(k.value)}
+							className={`h-11 rounded-full border px-4 text-sm font-medium transition-colors ${
+								kind === k.value
+									? "border-foreground bg-foreground text-background"
+									: "border-border bg-card text-foreground hover:border-foreground"
+							}`}
+						>
+							{k.label}
+						</button>
+					))}
 				</div>
+				<p className="ml-auto text-sm text-muted-foreground" aria-live="polite">
+					{shown.length} {shown.length === 1 ? "raga" : "ragas"}
+				</p>
 			</div>
-		</div>
+
+			{shown.length === 0 ? (
+				<p className="border-y border-border py-12 text-center text-muted-foreground">
+					No raga matches “{q.trim()}”.
+				</p>
+			) : (
+				<ul className="border-t border-border">
+					{shown.map((r) => (
+						<li key={r.id} className="border-b border-border">
+							<Link
+								href={`/ragas/${r.slug}`}
+								className="grid gap-x-6 gap-y-1.5 py-4 transition-colors hover:bg-muted/50 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:px-3 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,1fr)]"
+							>
+								<div>
+									<h2 className="font-heading text-xl font-semibold leading-snug text-foreground">{r.name}</h2>
+									<p className="mt-0.5 text-sm text-muted-foreground">
+										{r.isMela
+											? `Melakarta${r.number ? ` ${r.number}` : ""}${r.parent ? ` · ${r.parent}` : ""}`
+											: r.parent
+												? `Janya of ${r.parent}`
+												: "Janya"}
+										{r.works > 0 && ` · ${r.works} ${r.works === 1 ? "kriti" : "kritis"}`}
+									</p>
+								</div>
+								<p className="flex items-baseline gap-3 font-mono text-[15px] text-foreground">
+									<span className="w-3 shrink-0 font-sans text-xs text-muted-foreground" aria-hidden>↑</span>
+									<Swaras text={r.arohanam} direction="up" />
+								</p>
+								<p className="flex items-baseline gap-3 font-mono text-[15px] text-foreground sm:col-start-2 lg:col-start-3">
+									<span className="w-3 shrink-0 font-sans text-xs text-muted-foreground" aria-hidden>↓</span>
+									<Swaras text={r.avarohanam} direction="down" />
+								</p>
+							</Link>
+						</li>
+					))}
+				</ul>
+			)}
+		</>
 	);
 }

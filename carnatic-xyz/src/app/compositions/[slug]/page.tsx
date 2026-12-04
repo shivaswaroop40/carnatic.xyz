@@ -1,300 +1,236 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import { notFound } from "next/navigation";
 import { LyricsSyncPlayer } from "@/components/compositions/LyricsSyncPlayer";
-import { fetchCompositionBySlug } from "@/lib/api/compositions";
+import { Swaras } from "@/components/ragas/Swaras";
+import { Page, PageHeader } from "@/components/site/Page";
+import { getCompositionBySlugFromDb } from "@/lib/data-server";
+import { realLyrics } from "@/lib/lyrics";
 
-/** Detect section headers: Pallavi, Anupallavi, Charanam 1, Charanaṃ 2, etc. */
-const SECTION_HEADER = /^(Pallavi|Anupallavi|Charanam\s*\d*|Charanaṃ\s*\d*|Chorus|Refrain)\s*:?\s*$/i;
+type Params = Promise<{ slug: string }>;
 
-function parseLyricsSections(text: string): { title: string; content: string }[] {
-	if (!text.trim()) return [];
-	const lines = text.split("\n");
-	const sections: { title: string; content: string }[] = [];
-	let currentTitle = "Lyrics";
-	let currentLines: string[] = [];
-
-	for (const line of lines) {
-		const trimmed = line.trim();
-		const match = trimmed.match(SECTION_HEADER);
-		if (match) {
-			if (currentLines.length > 0) {
-				sections.push({
-					title: currentTitle,
-					content: currentLines.join("\n").trim(),
-				});
-			}
-			currentTitle = match[1].trim();
-			currentLines = [];
-		} else {
-			currentLines.push(line);
-		}
-	}
-	if (currentLines.length > 0) {
-		sections.push({
-			title: currentTitle,
-			content: currentLines.join("\n").trim(),
-		});
-	}
-	return sections.length > 0 ? sections : [{ title: "Full lyrics", content: text.trim() }];
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+	const { slug } = await params;
+	const data = await getCompositionBySlugFromDb(slug);
+	if (!data) return { title: "Composition not found - carnatic.xyz" };
+	const { composition, raga, composer } = data;
+	const parts = [raga && `raga ${raga.name}`, composition.tala && `${composition.tala} tala`, composer && `by ${composer.name}`];
+	return {
+		title: `${composition.title} - carnatic.xyz`,
+		description: `${composition.title}: ${parts.filter(Boolean).join(", ")}.`,
+	};
 }
 
-function LyricsWithSections({
-	label,
-	text,
-	className,
-}: {
-	label: string;
-	text: string;
-	className?: string;
-}) {
-	const sections = parseLyricsSections(text);
+/** Section headers inside stored lyrics: Pallavi, Anupallavi, Charanam 2, and so on. */
+const SECTION_HEADER = /^(Pallavi|Anupallavi|Charanam\s*\d*|Charanaṃ\s*\d*|caraNam\s*\d*|Chittaswaram|Madhyamakala\s*\w*|Chorus|Refrain)\s*:?\s*$/i;
+
+function sections(text: string): { title: string | null; content: string }[] {
+	const out: { title: string | null; content: string }[] = [];
+	let title: string | null = null;
+	let lines: string[] = [];
+	const flush = () => {
+		const content = lines.join("\n").trim();
+		if (content) out.push({ title, content });
+		lines = [];
+	};
+	for (const line of text.split("\n")) {
+		const match = line.trim().match(SECTION_HEADER);
+		if (match) {
+			flush();
+			title = match[1].trim();
+		} else {
+			lines.push(line);
+		}
+	}
+	flush();
+	return out;
+}
+
+function Lyrics({ heading, text, lang }: { heading: string; text: string; lang?: string }) {
 	return (
-		<div className={className}>
-			<h3 className="font-heading mb-3 font-semibold text-foreground">{label}</h3>
-			<div className="space-y-6">
-				{sections.map((sec, i) => (
-					<div key={i} className="rounded-xl border border-border bg-muted/30 p-4">
-						<p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-							{sec.title}
-						</p>
-						<pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">
+		<section className="mb-10">
+			<h2 className="font-heading mb-4 text-2xl font-semibold text-foreground">{heading}</h2>
+			<div className="space-y-6 border-l-2 border-border pl-5">
+				{sections(text).map((sec, i) => (
+					<div key={i}>
+						{sec.title && (
+							<p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{sec.title}</p>
+						)}
+						<p lang={lang} className="whitespace-pre-line text-[17px] leading-relaxed text-foreground">
 							{sec.content}
-						</pre>
+						</p>
 					</div>
 				))}
 			</div>
-		</div>
+		</section>
 	);
 }
 
-export default function CompositionDetailPage() {
-	const params = useParams();
-	const slug = typeof params.slug === "string" ? params.slug : "";
-	const [comp, setComp] = useState<Record<string, unknown> | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!slug) return;
-		let cancelled = false;
-		setLoading(true);
-		fetchCompositionBySlug(slug)
-			.then((r) => {
-				if (!cancelled)
-					setComp(
-						r && typeof r === "object" ? (r as Record<string, unknown>) : null,
-					);
-				if (!r) setError("Composition not found");
-			})
-			.catch((e) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load");
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [slug]);
-
-	if (loading) return <div className="container mx-auto py-8">Loading…</div>;
-	if (error || !comp) {
-		return (
-			<div className="container mx-auto py-8">
-				<p className="text-destructive">{error || "Not found"}</p>
-				<Link href="/compositions" className="text-primary mt-2 inline-block underline">
-					Back to Compositions
-				</Link>
-			</div>
-		);
+function renditions(raw: string | null): { url: string; label: string }[] {
+	if (!raw) return [];
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.flatMap((item) => {
+			if (!item || typeof item !== "object") return [];
+			const { url, label } = item as { url?: unknown; label?: unknown };
+			if (typeof url !== "string" || !/^https?:\/\//.test(url)) return [];
+			return [{ url, label: typeof label === "string" && label ? label : url.includes("youtu") ? "YouTube" : "Listen" }];
+		});
+	} catch {
+		return [];
 	}
+}
 
-	const title = String(comp.title ?? "");
-	const type = String(comp.type ?? "");
-	const language = String(comp.language ?? "");
-	const difficulty = comp.difficulty ? String(comp.difficulty) : null;
-	const ragaSlug = comp.ragaSlug != null ? String(comp.ragaSlug) : null;
-	const ragaName = comp.ragaName != null ? String(comp.ragaName) : null;
-	const lyricsOriginal = comp.lyricsOriginal ? String(comp.lyricsOriginal) : "";
-	const lyricsTransliterated = comp.lyricsTransliterated
-		? String(comp.lyricsTransliterated)
-		: "";
-	const lyricsTranslated = comp.lyricsTranslated
-		? String(comp.lyricsTranslated)
-		: "";
-	const meaning = comp.meaning ? String(comp.meaning) : "";
-	const notation = comp.notation ? String(comp.notation) : "";
-	const audioUrl = comp.audioUrl ? String(comp.audioUrl) : "";
-	const renditionUrlsRaw = comp.renditionUrls;
-	const renditionUrls: { url: string; label?: string }[] = (() => {
-		if (!renditionUrlsRaw) return [];
-		try {
-			const parsed = JSON.parse(String(renditionUrlsRaw));
-			return Array.isArray(parsed)
-				? parsed.filter(
-						(u: unknown) =>
-							u && typeof u === "object" && "url" in u && typeof (u as { url: unknown }).url === "string",
-					)
-						.map((u: { url: string; label?: string }) => ({
-							url: (u as { url: string }).url,
-							label: typeof (u as { label?: string }).label === "string" ? (u as { label: string }).label : undefined,
-						}))
-				: [];
-		} catch {
-			return [];
-		}
-	})();
+const SCRIPT_LANG: Record<string, string> = { telugu: "te", sanskrit: "sa", tamil: "ta", kannada: "kn", malayalam: "ml", hindi: "hi" };
 
-	const lyricLines = lyricsTransliterated
-		? lyricsTransliterated.split("\n").map((text: string, i: number) => ({
-				time: i * 5,
-				text: text.trim(),
-			}))
-		: [];
+function capitalise(s: string): string {
+	return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+export default async function CompositionPage({ params }: { params: Params }) {
+	const { slug } = await params;
+	const data = await getCompositionBySlugFromDb(slug);
+	if (!data) notFound();
+	const { composition: c, raga, composer } = data;
+
+	const original = realLyrics(c.lyricsOriginal);
+	const transliterated = realLyrics(c.lyricsTransliterated);
+	const translated = realLyrics(c.lyricsTranslated);
+	const meaning = realLyrics(c.meaning);
+	const notation = realLyrics(c.notation);
+	const hasLyrics = !!(original || transliterated || translated);
+	const links = renditions(c.renditionUrls);
+	const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+		[c.title, raga?.name, composer?.name].filter(Boolean).join(" "),
+	)}`;
+
+	const facts: { label: string; value: React.ReactNode }[] = [];
+	if (raga) {
+		facts.push({
+			label: "Raga",
+			value: (
+				<Link href={`/ragas/${raga.slug}`} className="text-primary hover:underline">
+					{raga.name}
+				</Link>
+			),
+		});
+	}
+	if (c.tala) facts.push({ label: "Tala", value: c.tala });
+	if (composer) {
+		facts.push({
+			label: "Composer",
+			value: (
+				<Link href={`/composers/${composer.slug}`} className="text-primary hover:underline">
+					{composer.name}
+				</Link>
+			),
+		});
+	}
+	if (c.language) facts.push({ label: "Language", value: capitalise(c.language) });
+	if (c.type) facts.push({ label: "Form", value: capitalise(c.type) });
 
 	return (
-		<div className="container mx-auto py-8">
-			<div className="mb-6">
-				<Link
-					href="/compositions"
-					className="text-muted-foreground hover:text-foreground text-sm underline"
-				>
-					← Compositions
-				</Link>
-			</div>
-			<header className="mb-8">
-				<h1 className="font-heading text-3xl font-bold text-foreground">{title}</h1>
-				<div className="mt-2 flex flex-wrap gap-2">
-					<Badge variant="secondary">{type}</Badge>
-					<Badge variant="outline">{language}</Badge>
-					{ragaSlug && ragaName && (
-						<Link
-							href={`/ragas/${ragaSlug}`}
-							className="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
-						>
-							Raga: {ragaName}
-						</Link>
+		<Page>
+			<PageHeader title={c.title} back={{ href: "/compositions", label: "Compositions" }} />
+
+			<dl className="mb-12 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-border py-5 sm:flex sm:flex-wrap sm:gap-x-14">
+				{facts.map((f) => (
+					<div key={f.label}>
+						<dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{f.label}</dt>
+						<dd className="mt-1 text-lg text-foreground">{f.value}</dd>
+					</div>
+				))}
+			</dl>
+
+			<div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+				<div>
+					{transliterated && <Lyrics heading="Lyrics" text={transliterated} />}
+					{original && (
+						<Lyrics
+							heading={transliterated ? `In ${capitalise(c.language)} script` : "Lyrics"}
+							text={original}
+							lang={SCRIPT_LANG[c.language]}
+						/>
 					)}
-					{difficulty && (
-						<Badge variant="outline">{difficulty}</Badge>
+					{translated && <Lyrics heading="Translation" text={translated} />}
+					{meaning && (
+						<section className="mb-10">
+							<h2 className="font-heading mb-4 text-2xl font-semibold text-foreground">Meaning</h2>
+							<p className="whitespace-pre-line leading-relaxed text-foreground">{meaning}</p>
+						</section>
+					)}
+					{notation && (
+						<section className="mb-10">
+							<h2 className="font-heading mb-4 text-2xl font-semibold text-foreground">Notation</h2>
+							<pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-border bg-card p-5 font-mono text-sm leading-relaxed">
+								{notation}
+							</pre>
+						</section>
+					)}
+					{!hasLyrics && (
+						<section className="rounded-2xl border border-dashed border-border p-6">
+							<h2 className="font-heading text-xl font-semibold text-foreground">Lyrics not added yet</h2>
+							<p className="mt-2 text-muted-foreground">
+								This page has the raga, tala and composer, and the text is still to come.{" "}
+								<Link href="/contribute" className="text-primary hover:underline">
+									Help add it
+								</Link>
+								.
+							</p>
+						</section>
+					)}
+					{c.audioUrl && (
+						<section className="mt-10">
+							<LyricsSyncPlayer
+								audioUrl={c.audioUrl}
+								lyrics={transliterated.split("\n").map((text, i) => ({ time: i * 5, text: text.trim() }))}
+							/>
+						</section>
 					)}
 				</div>
-			</header>
 
-			<Tabs defaultValue="lyrics" className="w-full">
-				<TabsList className="mb-4">
-					<TabsTrigger value="lyrics">Lyrics</TabsTrigger>
-					<TabsTrigger value="notation">Notation</TabsTrigger>
-					<TabsTrigger value="meaning">Meaning</TabsTrigger>
-					<TabsTrigger value="rendition">Rendition</TabsTrigger>
-				</TabsList>
-				<TabsContent value="lyrics" className="space-y-8">
-					{lyricsOriginal && (
-						<LyricsWithSections
-							label="Original script"
-							text={lyricsOriginal}
-						/>
+				<aside className="space-y-10">
+					{raga && (
+						<section>
+							<h2 className="font-heading mb-3 text-xl font-semibold text-foreground">The raga</h2>
+							<div className="rounded-2xl border border-border bg-card p-5">
+								<Link href={`/ragas/${raga.slug}`} className="font-heading text-2xl font-semibold text-foreground hover:text-primary">
+									{raga.name}
+								</Link>
+								<p className="mt-3 flex items-baseline gap-3 font-mono text-[15px] text-foreground">
+									<span className="font-sans text-xs text-muted-foreground" aria-hidden>↑</span>
+									<Swaras text={raga.arohanam} direction="up" />
+								</p>
+								<p className="mt-1.5 flex items-baseline gap-3 font-mono text-[15px] text-foreground">
+									<span className="font-sans text-xs text-muted-foreground" aria-hidden>↓</span>
+									<Swaras text={raga.avarohanam} direction="down" />
+								</p>
+								<Link href={`/ragas/${raga.slug}`} className="mt-4 inline-block text-sm font-medium text-primary hover:underline">
+									Hear the scale →
+								</Link>
+							</div>
+						</section>
 					)}
-					{lyricsTransliterated && (
-						<LyricsWithSections
-							label="Transliteration"
-							text={lyricsTransliterated}
-						/>
-					)}
-					{lyricsTranslated && (
-						<LyricsWithSections
-							label="Translation"
-							text={lyricsTranslated}
-						/>
-					)}
-					{!lyricsOriginal && !lyricsTransliterated && !lyricsTranslated && (
-						<p className="text-muted-foreground">No lyrics available for this composition.</p>
-					)}
-				</TabsContent>
-				<TabsContent value="notation">
-					{notation ? (
-						<pre className="whitespace-pre-wrap rounded border bg-muted/30 p-4 font-mono text-sm">
-							{notation}
-						</pre>
-					) : (
-						<p className="text-muted-foreground">No notation available.</p>
-					)}
-				</TabsContent>
-				<TabsContent value="meaning">
-					{meaning ? (
-						<div className="prose prose-sm dark:prose-invert max-w-none">
-							<p className="whitespace-pre-wrap">{meaning}</p>
-						</div>
-					) : (
-						<p className="text-muted-foreground">No meaning/commentary available.</p>
-					)}
-				</TabsContent>
-				<TabsContent value="rendition" className="space-y-6">
-					{renditionUrls.length > 0 && (
-						<div>
-							<h3 className="font-heading mb-3 font-semibold text-foreground">Rendition links</h3>
-							<ul className="space-y-2">
-								{renditionUrls.map((r, i) => (
-									<li key={i}>
-										<a
-											href={r.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="text-primary hover:underline"
-										>
-											{r.label || (r.url.includes("youtube") ? "YouTube" : "Listen")}
-										</a>
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
-					{/* Fallback: every composition gets at least one link (YouTube search) */}
-					<div>
-						<h3 className="font-heading mb-3 font-semibold text-foreground">
-							{renditionUrls.length > 0 ? "More" : "Rendition links"}
-						</h3>
+					<section>
+						<h2 className="font-heading mb-3 text-xl font-semibold text-foreground">Listen</h2>
 						<ul className="space-y-2">
+							{links.map((r) => (
+								<li key={r.url}>
+									<a href={r.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+										{r.label} ↗
+									</a>
+								</li>
+							))}
 							<li>
-								<a
-									href={`https://www.youtube.com/results?search_query=${encodeURIComponent(title + " carnatic")}`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-primary hover:underline"
-								>
-									Search on YouTube for “{title}”
+								<a href={search} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+									Find renditions on YouTube ↗
 								</a>
 							</li>
 						</ul>
-					</div>
-					{audioUrl && (
-						<LyricsSyncPlayer
-							audioUrl={audioUrl}
-							lyrics={lyricLines}
-						/>
-					)}
-					{!renditionUrls.length && !audioUrl && (
-						<p className="text-muted-foreground">No in-app audio for this composition.</p>
-					)}
-				</TabsContent>
-			</Tabs>
-			<p className="mt-8 text-xs text-muted-foreground border-t border-border pt-6">
-				For more lyrics, notations, and translations, see{" "}
-				<a
-					href="https://www.karnatik.com/"
-					target="_blank"
-					rel="noopener noreferrer"
-					className="text-primary hover:underline"
-				>
-					karnATik
-				</a>
-				. Credits: <Link href="/credits" className="text-primary hover:underline">Credits &amp; sources</Link>.
-			</p>
-		</div>
+					</section>
+				</aside>
+			</div>
+		</Page>
 	);
 }

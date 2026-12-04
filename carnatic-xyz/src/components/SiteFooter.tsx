@@ -3,8 +3,8 @@ import Link from "next/link";
 export function SiteFooter() {
 	return (
 		<footer className="border-t border-border bg-muted/30 mt-auto">
-			<div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 text-sm text-muted-foreground">
-				<div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+			<div className="container flex flex-col items-start justify-between gap-4 py-6 sm:flex-row sm:items-center text-sm text-muted-foreground">
+				<div className="flex flex-wrap items-center gap-x-6 gap-y-1">
 					<Link href="/credits" className="hover:text-foreground underline-offset-4 hover:underline">
 						Credits
 					</Link>
@@ -20,7 +20,7 @@ export function SiteFooter() {
 						karnATik (lyrics &amp; reference)
 					</a>
 				</div>
-				<p className="text-center sm:text-right">
+				<p className="sm:text-right">
 					© {new Date().getFullYear()} carnatic.xyz · Ragas, kritis &amp; the tradition
 				</p>
 			</div>

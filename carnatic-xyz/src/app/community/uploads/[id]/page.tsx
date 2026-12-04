@@ -19,10 +19,10 @@ export default function AudioDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	if (loading) return <div className="container mx-auto py-8">Loading…</div>;
+	if (loading) return <div className="container pb-20 pt-10 sm:pt-12">Loading…</div>;
 	if (!audio) {
 		return (
-			<div className="container mx-auto py-8">
+			<div className="container pb-20 pt-10 sm:pt-12">
 				<p className="text-destructive">Not found</p>
 				<Link href="/community" className="text-primary mt-2 inline-block underline">Back</Link>
 			</div>
@@ -30,9 +30,9 @@ export default function AudioDetailPage() {
 	}
 
 	return (
-		<div className="container mx-auto max-w-2xl py-8">
-			<Link href="/community" className="text-muted-foreground mb-4 inline-block text-sm underline">← Community</Link>
-			<h1 className="text-2xl font-bold">{audio.title}</h1>
+		<div className="container pb-20 pt-10 sm:pt-12 [&>*]:max-w-2xl">
+			<Link href="/community" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground">← Community</Link>
+			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">{audio.title}</h1>
 			<p className="text-muted-foreground mt-1">{audio.username}</p>
 			{audio.audioUrl && (
 				<audio className="mt-4 w-full" controls src={audio.audioUrl}>

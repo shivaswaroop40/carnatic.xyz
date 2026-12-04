@@ -1,10 +1,14 @@
+import type { Metadata } from "next";
+import { HomeSearch } from "@/components/HomeSearch";
+import { Page, PageHeader } from "@/components/site/Page";
+
+export const metadata: Metadata = { title: "Search - carnatic.xyz" };
+
 export default function SearchPage() {
 	return (
-		<div className="container mx-auto py-8">
-			<h1 className="mb-6 text-3xl font-bold">Search</h1>
-			<p className="text-muted-foreground">
-				Use the search icon in the header to search ragas, compositions, and Q&A.
-			</p>
-		</div>
+		<Page>
+			<PageHeader title="Search" lede="Look up a raga, a composition or a composer by name." />
+			<HomeSearch />
+		</Page>
 	);
 }

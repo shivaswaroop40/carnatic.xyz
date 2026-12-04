@@ -38,13 +38,32 @@ export function parseScale(text: string, direction: "up" | "down"): ScaleNote[] 
 	return notes;
 }
 
+/** 1 for the upper octave, -1 for the lower one, 0 for the middle. */
+export function octaveOf(note: ScaleNote): number {
+	return Math.floor((note.semi - SWARA_SEMITONES[note.name]) / 12);
+}
+
+const RG = ["R1G1", "R1G2", "R1G3", "R2G2", "R2G3", "R3G3"];
+const DN = ["D1N1", "D1N2", "D1N3", "D2N2", "D2N3", "D3N3"];
+
+/** The melakarta number (1 to 72) of a full seven-note scale, or null if it is not one. */
+export function melakartaNumber(arohanam: string): number | null {
+	const names = arohanam.trim().split(/\s+/).map((t) => t.replace(/[',]$/, ""));
+	if (names.length !== 8 || names[0] !== "S" || names[4] !== "P" || names[7] !== "S") return null;
+	const rg = RG.indexOf(names[1] + names[2]);
+	const dn = DN.indexOf(names[5] + names[6]);
+	const m = names[3] === "M1" ? 0 : names[3] === "M2" ? 36 : -1;
+	if (rg < 0 || dn < 0 || m < 0) return null;
+	return m + rg * 6 + dn + 1;
+}
+
 const SUBSCRIPT = ["", "₁", "₂", "₃"];
 
 /** "G3" at the upper octave becomes "Ġ₃" for display. */
 export function displaySwara(note: ScaleNote): string {
 	const letter = note.name[0];
 	const variant = SUBSCRIPT[Number(note.name[1] ?? 0)];
-	const octave = Math.floor((note.semi - SWARA_SEMITONES[note.name]) / 12);
+	const octave = octaveOf(note);
 	const mark = octave > 0 ? "̇" : octave < 0 ? "̣" : "";
 	return `${letter}${mark}${variant}`;
 }

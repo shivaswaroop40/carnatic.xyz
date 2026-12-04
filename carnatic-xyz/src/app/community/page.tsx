@@ -27,8 +27,8 @@ export default function CommunityPage() {
 	}, []);
 
 	return (
-		<div className="container mx-auto py-8">
-			<h1 className="mb-6 text-3xl font-bold">Community</h1>
+		<div className="container pb-20 pt-10 sm:pt-12">
+			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">Community</h1>
 			<p className="text-muted-foreground mb-6">
 				Listen to practice recordings from the community.
 			</p>

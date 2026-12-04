@@ -5,7 +5,7 @@ import { getCountsFromDb } from "@/lib/data-server";
 const TRIES = [
 	{ href: "/ragas/kalyani", label: "Kalyani" },
 	{ href: "/ragas/mohanam", label: "Mohanam" },
-	{ href: "/ragas/hanumatodi", label: "Todi" },
+	{ href: "/ragas/todi", label: "Todi" },
 	{ href: "/composers/thyagaraja", label: "Thyagaraja" },
 ];
 
@@ -23,14 +23,14 @@ export default async function Home() {
 			href: "/compositions",
 			count: counts.compositions,
 			title: "Compositions",
-			text: "Lyrics, transliteration and meaning, section by section.",
+			text: "Each with its raga, tala and composer.",
 			link: "Browse compositions",
 		},
 		{
 			href: "/composers",
 			count: counts.composers,
 			title: "Composers",
-			text: "From Purandara Dasa to the present.",
+			text: "The composers behind them.",
 			link: "Browse composers",
 		},
 	];

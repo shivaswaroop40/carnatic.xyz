@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
 import { buildCurve, playDrone, playViolin, type Curve, type Voice } from "@/lib/gamaka/engine";
 import { GENERAL_RULES, RAGA_ALIASES, RAGA_GAMAKAS } from "@/lib/gamaka/rules";
+import { Swara } from "@/components/ragas/Swaras";
 import { displaySwara, parseScale, type ScaleNote } from "@/lib/gamaka/scale";
 
 type Direction = "up" | "down";
@@ -14,8 +15,8 @@ interface ScalePlayerProps {
 	avarohanam: string;
 }
 
-const X0 = 46;
-const X1 = 990;
+const X0 = 6;
+const X1 = 994;
 const TOP = 12;
 const BOTTOM = 178;
 const DRONE_LEAD = 0.7;
@@ -126,7 +127,7 @@ export function ScalePlayer({ slug, arohanam, avarohanam }: ScalePlayerProps) {
 				<ScaleText label="Arohanam" text={arohanam} />
 				<ScaleText label="Avarohanam" text={avarohanam} />
 				<p className="mt-4 text-sm text-muted-foreground">
-					This scale is not written with swara variants yet, so it cannot be played.
+					This scale cannot be played yet.
 				</p>
 			</div>
 		);
@@ -157,41 +158,70 @@ export function ScalePlayer({ slug, arohanam, avarohanam }: ScalePlayerProps) {
 	const gridNotes = new Map<number, ScaleNote>();
 	for (const note of scales[shown]) gridNotes.set(note.semi, note);
 
-	return (
-		<div className="rounded-2xl border border-border bg-card p-5 sm:p-7">
-			<svg
-				viewBox="0 0 1000 190"
-				className="mb-5 block h-auto w-full rounded-xl bg-background"
-				role="img"
-				aria-label={`Pitch over time for the ${shown === "up" ? "arohanam" : "avarohanam"}`}
-			>
-				{[...gridNotes.values()].map((note) => (
-					<g key={note.semi}>
-						<line x1={X0} x2={X1} y1={y(note.semi)} y2={y(note.semi)} className="stroke-border" strokeWidth={1} />
-						<text x={8} y={y(note.semi) + 4} className="fill-muted-foreground" fontSize={11}>
-							{displaySwara(note)}
-						</text>
-					</g>
-				))}
-				<path d={path} fill="none" className="stroke-primary" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-				{progress !== null && (
-					<line
-						x1={X0 + (X1 - X0) * progress}
-						x2={X0 + (X1 - X0) * progress}
-						y1={4}
-						y2={186}
-						className="stroke-foreground"
-						strokeWidth={1.5}
-					/>
-				)}
-			</svg>
+	const pct = (semi: number) => `${(y(semi) / 190) * 100}%`;
 
-			<div className="grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(13,minmax(0,1fr))]">
+	return (
+		<div className="rounded-2xl border border-border bg-card p-4 sm:p-7">
+			<div className="relative mb-4 h-52 overflow-hidden rounded-xl bg-background sm:mb-5 sm:h-56">
+				{[...gridNotes.values()].map((note) => (
+					<span
+						key={note.semi}
+						aria-hidden
+						className="absolute left-2 -translate-y-1/2 text-[11px] leading-none text-muted-foreground sm:left-3 sm:text-xs"
+						style={{ top: pct(note.semi) }}
+					>
+						<Swara note={note} />
+					</span>
+				))}
+				<svg
+					viewBox="0 0 1000 190"
+					preserveAspectRatio="none"
+					className="absolute inset-y-0 left-8 right-0 h-full w-[calc(100%-2rem)] sm:left-10 sm:w-[calc(100%-2.5rem)]"
+					role="img"
+					aria-label={`Pitch over time for the ${shown === "up" ? "arohanam" : "avarohanam"}`}
+				>
+					{[...gridNotes.values()].map((note) => (
+						<line
+							key={note.semi}
+							x1={X0}
+							x2={X1}
+							y1={y(note.semi)}
+							y2={y(note.semi)}
+							className="stroke-border"
+							strokeWidth={1}
+							vectorEffect="non-scaling-stroke"
+						/>
+					))}
+					<path
+						d={path}
+						fill="none"
+						className="stroke-primary"
+						strokeWidth={2.5}
+						strokeLinejoin="round"
+						strokeLinecap="round"
+						vectorEffect="non-scaling-stroke"
+					/>
+					{progress !== null && (
+						<line
+							x1={X0 + (X1 - X0) * progress}
+							x2={X0 + (X1 - X0) * progress}
+							y1={4}
+							y2={186}
+							className="stroke-foreground"
+							strokeWidth={1.5}
+							vectorEffect="non-scaling-stroke"
+						/>
+					)}
+				</svg>
+			</div>
+
+			{/* One key per semitone on wide screens; on a phone only the raga's own notes, so they stay big enough to press. */}
+			<div className="flex gap-1 sm:gap-1.5">
 				{Array.from({ length: 13 }, (_, key) => {
 					const note = keyNotes.get(key);
 					const lit = activeKey === key;
 					if (!note) {
-						return <div key={key} aria-hidden className="h-14 rounded-lg bg-muted/60" />;
+						return <div key={key} aria-hidden className="hidden h-14 flex-1 rounded-lg bg-muted/60 sm:block" />;
 					}
 					return (
 						<button
@@ -199,29 +229,33 @@ export function ScalePlayer({ slug, arohanam, avarohanam }: ScalePlayerProps) {
 							type="button"
 							onClick={() => playKey(note)}
 							aria-label={`Play ${displaySwara(note)}`}
-							className={`h-14 rounded-lg text-sm font-semibold text-primary-foreground transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+							className={`h-14 min-w-0 flex-1 rounded-lg text-sm font-semibold text-primary-foreground transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
 								lit ? "-translate-y-0.5 bg-primary/75" : "bg-primary hover:bg-primary/85"
 							}`}
 						>
-							{displaySwara(note)}
+							<Swara note={note} />
 						</button>
 					);
 				})}
 			</div>
 
-			<div className="mt-6 grid gap-3">
+			<div className="mt-6 divide-y divide-border border-y border-border">
 				{(["up", "down"] as const).map((direction) => (
-					<div key={direction} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-						<span className="w-28 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-							{direction === "up" ? "Arohanam" : "Avarohanam"}
-						</span>
-						<span className="font-mono text-lg tracking-widest text-foreground">
-							{scales[direction].map(displaySwara).join(" ")}
-						</span>
+					<div key={direction} className="flex items-center justify-between gap-4 py-3">
+						<div className="min-w-0">
+							<p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+								{direction === "up" ? "Arohanam" : "Avarohanam"}
+							</p>
+							<p className="mt-1 flex flex-wrap gap-x-[0.6em] font-mono text-lg text-foreground sm:text-xl">
+								{scales[direction].map((note, i) => (
+									<Swara key={i} note={note} />
+								))}
+							</p>
+						</div>
 						<button
 							type="button"
 							onClick={() => play(direction)}
-							className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-foreground px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+							className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
 						>
 							{playing === direction ? (
 								<>
@@ -237,24 +271,22 @@ export function ScalePlayer({ slug, arohanam, avarohanam }: ScalePlayerProps) {
 				))}
 			</div>
 
-			<div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-				<span>Play as</span>
+			<div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 				<Toggle pressed={!plain} onClick={() => { stop(); setPlain(false); }}>
-					Violin, with gamakas
+					With gamakas
 				</Toggle>
 				<Toggle pressed={plain} onClick={() => { stop(); setPlain(true); }}>
 					Plain notes
 				</Toggle>
-				<span className="ml-auto">
+				<span className="sm:ml-auto">
 					<Toggle pressed={drone} onClick={() => setDrone((d) => !d)}>
-						Drone
+						Drone {drone ? "on" : "off"}
 					</Toggle>
 				</span>
 			</div>
 
 			<p className="mt-4 text-sm text-muted-foreground">
-				The line is the pitch the violin follows. The filled keys are the notes this raga
-				uses; press one to hear it.{" "}
+				The line is the pitch the violin follows; press a key to hear one note.{" "}
 				{documented
 					? `Gamaka source: ${documented.source}.`
 					: "The gamakas here use general rules for each swara, not this raga's own, so treat them as approximate."}{" "}

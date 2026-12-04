@@ -39,15 +39,15 @@ export default function LearnQuestionsPage() {
 	}, [sort]);
 
 	return (
-		<div className="container mx-auto py-8">
+		<div className="container pb-20 pt-10 sm:pt-12">
 			<Link
 				href="/learn"
-				className="text-muted-foreground hover:text-foreground mb-4 inline-block text-sm underline"
+				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
 				← Learning Hub
 			</Link>
 			<div className="mb-6 flex items-center justify-between">
-				<h1 className="text-3xl font-bold">Q&A</h1>
+				<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">Q&A</h1>
 				<Link
 					href="/learn/questions/ask"
 					className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"

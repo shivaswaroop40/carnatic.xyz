@@ -11,6 +11,7 @@ const DEBOUNCE_MS = 200;
 interface SearchResult {
 	ragas: Array<{ id: number; name: string; slug: string }>;
 	compositions: Array<{ id: number; title: string; slug: string }>;
+	composers: Array<{ id: number; name: string; slug: string }>;
 	questions: Array<{ id: number; title: string; slug: string }>;
 }
 
@@ -48,16 +49,17 @@ export function SearchPopup({
 				const res = await fetch(`/api/search/global?q=${encodeURIComponent(q)}`);
 				const data = (await res.json()) as SearchResult | { error: string };
 				if ("error" in data) {
-					setResults({ ragas: [], compositions: [], questions: [] });
+					setResults({ ragas: [], compositions: [], composers: [], questions: [] });
 				} else {
 					setResults({
 						ragas: data.ragas ?? [],
 						compositions: data.compositions ?? [],
+						composers: data.composers ?? [],
 						questions: data.questions ?? [],
 					});
 				}
 			} catch {
-				setResults({ ragas: [], compositions: [], questions: [] });
+				setResults({ ragas: [], compositions: [], composers: [], questions: [] });
 			} finally {
 				setLoading(false);
 			}
@@ -82,11 +84,18 @@ export function SearchPopup({
 
 	if (!open) return null;
 
-	const hasAny =
-		results &&
-		(results.ragas.length > 0 ||
-			results.compositions.length > 0 ||
-			results.questions.length > 0);
+	const groups = results
+		? [
+				{ label: "Ragas", items: results.ragas.map((r) => ({ href: `/ragas/${r.slug}`, text: r.name })) },
+				{
+					label: "Compositions",
+					items: results.compositions.map((c) => ({ href: `/compositions/${c.slug}`, text: c.title })),
+				},
+				{ label: "Composers", items: results.composers.map((c) => ({ href: `/composers/${c.slug}`, text: c.name })) },
+				{ label: "Q&A", items: results.questions.map((q) => ({ href: `/learn/questions/${q.slug}`, text: q.title })) },
+			]
+		: [];
+	const hasAny = groups.some((g) => g.items.length > 0);
 	const searched = query.trim().length >= 2;
 
 	return (
@@ -100,7 +109,7 @@ export function SearchPopup({
 				role="dialog"
 				aria-modal="true"
 				aria-label="Search"
-				className="fixed left-1/2 top-[15%] z-50 w-full max-w-lg -translate-x-1/2 rounded-xl border border-border bg-background p-4 shadow-xl"
+				className="fixed left-1/2 top-[15%] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-xl border border-border bg-background p-4 shadow-xl"
 				onKeyDown={handleKeyDown}
 			>
 				<div className="flex items-center gap-2 border-b border-border pb-3">
@@ -108,7 +117,7 @@ export function SearchPopup({
 					<Input
 						ref={inputRef}
 						type="search"
-						placeholder="Search ragas, compositions, Q&A…"
+						placeholder="Search ragas, compositions, composers…"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						className="border-0 p-0 shadow-none focus-visible:ring-0"
@@ -129,74 +138,31 @@ export function SearchPopup({
 					)}
 					{searched && !loading && hasAny && results && (
 						<div className="space-y-4">
-							{results.ragas.length > 0 && (
-								<div>
-									<h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-										Ragas
-									</h3>
-									<ul className="space-y-1">
-										{results.ragas.map((r) => (
-											<li key={r.id}>
-												<Link
-													href={`/ragas/${r.slug}`}
-													onClick={(e) => {
-														e.preventDefault();
-														go(`/ragas/${r.slug}`);
-													}}
-													className="block rounded-md px-2 py-1.5 text-sm hover:bg-accent"
-												>
-													{r.name}
-												</Link>
-											</li>
-										))}
-									</ul>
-								</div>
-							)}
-							{results.compositions.length > 0 && (
-								<div>
-									<h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-										Compositions
-									</h3>
-									<ul className="space-y-1">
-										{results.compositions.map((c) => (
-											<li key={c.id}>
-												<Link
-													href={`/compositions/${c.slug}`}
-													onClick={(e) => {
-														e.preventDefault();
-														go(`/compositions/${c.slug}`);
-													}}
-													className="block rounded-md px-2 py-1.5 text-sm hover:bg-accent"
-												>
-													{c.title}
-												</Link>
-											</li>
-										))}
-									</ul>
-								</div>
-							)}
-							{results.questions.length > 0 && (
-								<div>
-									<h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-										Q&A
-									</h3>
-									<ul className="space-y-1">
-										{results.questions.map((q) => (
-											<li key={q.id}>
-												<Link
-													href={`/learn/questions/${q.slug}`}
-													onClick={(e) => {
-														e.preventDefault();
-														go(`/learn/questions/${q.slug}`);
-													}}
-													className="block rounded-md px-2 py-1.5 text-sm hover:bg-accent"
-												>
-													{q.title}
-												</Link>
-											</li>
-										))}
-									</ul>
-								</div>
+							{groups.map(
+								(group) =>
+									group.items.length > 0 && (
+										<div key={group.label}>
+											<h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+												{group.label}
+											</h3>
+											<ul className="space-y-1">
+												{group.items.map((item) => (
+													<li key={item.href}>
+														<Link
+															href={item.href}
+															onClick={(e) => {
+																e.preventDefault();
+																go(item.href);
+															}}
+															className="block rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+														>
+															{item.text}
+														</Link>
+													</li>
+												))}
+											</ul>
+										</div>
+									),
 							)}
 						</div>
 					)}

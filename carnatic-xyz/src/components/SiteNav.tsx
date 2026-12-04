@@ -28,7 +28,7 @@ export function SiteNav() {
 		<>
 			<SearchPopup open={searchOpen} onClose={() => setSearchOpen(false)} />
 			<header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-				<div className="container mx-auto flex h-14 items-center justify-between px-4">
+				<div className="container flex h-14 items-center justify-between">
 					<Link
 						href="/"
 						className="font-heading text-lg font-semibold text-foreground"

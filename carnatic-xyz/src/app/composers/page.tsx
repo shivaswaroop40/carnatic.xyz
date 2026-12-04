@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Page, PageHeader } from "@/components/site/Page";
 import { getComposerProfilesFromDb } from "@/lib/data-server";
 
 export const metadata: Metadata = {
@@ -14,44 +13,41 @@ function hasPeriod(period: string | null): period is string {
 }
 
 export default async function ComposersPage() {
-	const composers = await getComposerProfilesFromDb();
+	// Only composers with at least one composition here: a name with nothing under it is a dead end.
+	const composers = (await getComposerProfilesFromDb())
+		.filter((c) => c.works > 0)
+		.sort((a, b) => b.works - a.works || a.name.localeCompare(b.name));
 
 	return (
-		<div className="container mx-auto px-4 py-8">
-			<h1 className="font-heading mb-6 text-3xl font-bold text-foreground">Composers</h1>
+		<Page>
+			<PageHeader title="Composers" lede="The composers whose work is on this site so far." />
 			{composers.length === 0 ? (
-				<p className="py-12 text-center text-muted-foreground">No composers to show yet.</p>
+				<p className="border-y border-border py-12 text-center text-muted-foreground">No composers to show yet.</p>
 			) : (
-				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<ul className="border-t border-border">
 					{composers.map((c) => (
-						<Link key={c.id} href={`/composers/${c.slug}`}>
-							<Card className="h-full cursor-pointer rounded-xl border-border transition-all hover:border-accent hover:shadow-lg">
-								<CardHeader>
-									<h2 className="font-heading text-xl font-semibold text-foreground">{c.name}</h2>
-									{hasPeriod(c.period) && (
-										<p className="text-sm text-muted-foreground">{c.period}</p>
-									)}
-								</CardHeader>
-								<CardContent>
-									{c.biography && (
-										<p className="line-clamp-2 text-sm text-muted-foreground">{c.biography}</p>
-									)}
-									<div className="mt-3 flex flex-wrap gap-2">
-										{c.language && (
-											<Badge variant="outline" className="text-xs">{c.language}</Badge>
-										)}
-										{c.works > 0 && (
-											<Badge variant="secondary" className="text-xs">
-												{c.works} {c.works === 1 ? "composition" : "compositions"}
-											</Badge>
-										)}
-									</div>
-								</CardContent>
-							</Card>
-						</Link>
+						<li key={c.id} className="border-b border-border">
+							<Link
+								href={`/composers/${c.slug}`}
+								className="grid gap-x-6 gap-y-1 py-5 transition-colors hover:bg-muted/50 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] sm:items-baseline sm:px-3"
+							>
+								<div>
+									<h2 className="font-heading text-2xl font-semibold leading-snug text-foreground">{c.name}</h2>
+									<p className="mt-0.5 text-sm text-muted-foreground">
+										{[hasPeriod(c.period) ? c.period : null, c.language && c.language !== "Various" ? c.language : null]
+											.filter(Boolean)
+											.join(" · ")}
+									</p>
+								</div>
+								<p className="text-[15px] text-muted-foreground">{c.biography}</p>
+								<p className="text-sm font-medium text-foreground sm:text-right">
+									{c.works} {c.works === 1 ? "composition" : "compositions"}
+								</p>
+							</Link>
+						</li>
 					))}
-				</div>
+				</ul>
 			)}
-		</div>
+		</Page>
 	);
 }

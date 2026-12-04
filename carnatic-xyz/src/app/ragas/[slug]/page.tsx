@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { RagaComments } from "@/components/ragas/RagaComments";
 import { ScalePlayer } from "@/components/ragas/ScalePlayer";
 import { getRagaBySlugFromDb } from "@/lib/data-server";
 import { RAGA_ALIASES } from "@/lib/gamaka/rules";
+import { melakartaNumber } from "@/lib/gamaka/scale";
 
 type Params = Promise<{ slug: string }>;
 
@@ -20,16 +21,29 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function RagaPage({ params }: { params: Params }) {
 	const { slug } = await params;
+	// A melakarta that also has a page under its everyday name lives there.
+	const everyday = Object.keys(RAGA_ALIASES).find((alias) => RAGA_ALIASES[alias] === slug);
+	if (everyday && (await getRagaBySlugFromDb(everyday))) redirect(`/ragas/${everyday}`);
 	const data = await getRagaBySlugFromDb(slug);
 	if (!data) notFound();
-	const { raga, works, janyas, parent } = data;
+	const { raga, works, janyas } = data;
 	const alias = RAGA_ALIASES[raga.slug] !== undefined;
+	const parent = alias ? null : data.parent;
+	const number = alias || raga.type === "melakarta" ? melakartaNumber(raga.arohanam) : null;
+	const mela = number ? `Melakarta ${number}` : "Melakarta";
 	const kind = alias
-		? `Melakarta, also called ${raga.melakarta}`
+		? `${mela}, formally ${raga.melakarta}`
 		: raga.type === "melakarta"
-			? "Melakarta"
-			: "Janya";
+			? mela
+			: parent
+				? `Janya of ${parent.name}`
+				: "Janya";
 	const facts = [kind, raga.prahar, raga.rasa].filter(Boolean);
+	// Seeded descriptions only repeat the heading ("Janya of X.", "Melakarta 44. Bhavapriya.").
+	const about =
+		raga.description && !/^(Janya of|Melakarta \d+\.|The \d+\w+ melakarta)/.test(raga.description)
+			? raga.description
+			: null;
 	let phrases: string[] = [];
 	try {
 		const parsed: unknown = raga.characteristicPhrases ? JSON.parse(raga.characteristicPhrases) : [];
@@ -38,8 +52,10 @@ export default async function RagaPage({ params }: { params: Params }) {
 		phrases = [];
 	}
 
+	const hasAside = !!about || !!parent || janyas.length > 0 || phrases.length > 0;
+
 	return (
-		<div className="container py-8">
+		<div className="container pb-20 pt-10 sm:pt-12">
 			<Link href="/ragas" className="text-sm text-muted-foreground hover:text-foreground">
 				← Ragas
 			</Link>
@@ -54,7 +70,7 @@ export default async function RagaPage({ params }: { params: Params }) {
 				<ScalePlayer slug={raga.slug} arohanam={raga.arohanam} avarohanam={raga.avarohanam} />
 			</section>
 
-			<div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+			<div className={`grid gap-12 ${hasAside ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : "max-w-3xl"}`}>
 				<section>
 					<h2 className="font-heading mb-3 text-2xl font-semibold text-foreground">
 						Compositions in {raga.name}
@@ -83,9 +99,12 @@ export default async function RagaPage({ params }: { params: Params }) {
 					)}
 				</section>
 
+				{hasAside && (
 				<aside>
-					<h2 className="font-heading mb-3 text-2xl font-semibold text-foreground">About</h2>
-					{raga.description && <p className="mb-4 text-muted-foreground">{raga.description}</p>}
+					<h2 className="font-heading mb-3 text-2xl font-semibold text-foreground">
+						{about ? "About" : "Related ragas"}
+					</h2>
+					{about && <p className="mb-4 text-muted-foreground">{about}</p>}
 					<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
 						{parent && (
 							<>
@@ -123,6 +142,7 @@ export default async function RagaPage({ params }: { params: Params }) {
 						</div>
 					)}
 				</aside>
+				)}
 			</div>
 
 			<section className="mt-14 max-w-2xl">

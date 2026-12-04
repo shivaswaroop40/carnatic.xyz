@@ -9,14 +9,14 @@ export const metadata: Metadata = {
 
 export default function CreditsPage() {
 	return (
-		<div className="container mx-auto max-w-3xl py-10 px-4">
+		<div className="container pb-20 pt-10 sm:pt-12 [&>*]:max-w-3xl">
 			<Link
 				href="/"
-				className="text-muted-foreground hover:text-foreground mb-6 inline-block text-sm underline"
+				className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground"
 			>
 				← Home
 			</Link>
-			<h1 className="font-heading text-3xl font-bold text-foreground mb-2">
+			<h1 className="font-heading mb-3 text-4xl font-bold leading-tight text-foreground sm:text-5xl">
 				Credits &amp; Sources
 			</h1>
 			<p className="text-muted-foreground mb-10">

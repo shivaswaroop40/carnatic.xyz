@@ -5,7 +5,8 @@
  */
 import { cookies } from "next/headers";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { eq, desc, asc, like, or, and, count } from "drizzle-orm";
+import { eq, ne, desc, asc, like, or, and, count, countDistinct } from "drizzle-orm";
+import { RAGA_ALIASES } from "@/lib/gamaka/rules";
 import { ragas, composers, compositions } from "../../drizzle/schema";
 import { getDb } from "@/lib/db";
 
@@ -298,7 +299,10 @@ export async function getAllSlugsFromDb() {
 		const [r, k, c] = await Promise.all([
 			db.select({ slug: ragas.slug }).from(ragas),
 			db.select({ slug: compositions.slug }).from(compositions),
-			db.select({ slug: composers.slug }).from(composers),
+			db
+				.selectDistinct({ slug: composers.slug })
+				.from(composers)
+				.innerJoin(compositions, eq(compositions.composerId, composers.id)),
 		]);
 		return {
 			ragas: r.map((x) => x.slug),
@@ -319,6 +323,7 @@ export async function getRagaBySlugFromDb(slug: string) {
 	try {
 		const [raga] = await db.select().from(ragas).where(eq(ragas.slug, slug)).limit(1);
 		if (!raga) return null;
+		const isAlias = RAGA_ALIASES[raga.slug] !== undefined;
 		const works = await db
 			.select({
 				id: compositions.id,
@@ -335,7 +340,17 @@ export async function getRagaBySlugFromDb(slug: string) {
 		const janyas = await db
 			.select({ name: ragas.name, slug: ragas.slug })
 			.from(ragas)
-			.where(and(eq(ragas.melakarta, raga.name), eq(ragas.type, "janya")))
+			.where(
+				and(
+					eq(ragas.type, "janya"),
+					ne(ragas.slug, raga.slug),
+					// A melakarta filed under its everyday name (Kalyani) parents the janyas
+					// that name its formal one (Mechakalyani).
+					isAlias && raga.melakarta
+						? or(eq(ragas.melakarta, raga.name), eq(ragas.melakarta, raga.melakarta))!
+						: eq(ragas.melakarta, raga.name),
+				),
+			)
 			.orderBy(asc(ragas.name));
 		const [parent] = raga.melakarta
 			? await db
@@ -361,7 +376,8 @@ export async function getCountsFromDb() {
 		const [r, k, c] = await Promise.all([
 			db.select({ value: count(ragas.id) }).from(ragas),
 			db.select({ value: count(compositions.id) }).from(compositions),
-			db.select({ value: count(composers.id) }).from(composers),
+			// Composers with at least one composition here, to match the composers page.
+			db.select({ value: countDistinct(compositions.composerId) }).from(compositions),
 		]);
 		return {
 			ragas: r[0]?.value ?? 0,
@@ -371,5 +387,86 @@ export async function getCountsFromDb() {
 	} catch (err) {
 		console.error("[getCountsFromDb]", err);
 		return empty;
+	}
+}
+
+/** Every raga with its scale and how many compositions are set in it, for the ragas index. */
+export async function getRagaIndexFromDb() {
+	const env = await getEnv();
+	if (!env) return [];
+	const db = getDb(env.DB);
+	try {
+		const [list, works] = await Promise.all([
+			db
+				.select({
+					id: ragas.id,
+					name: ragas.name,
+					slug: ragas.slug,
+					type: ragas.type,
+					melakarta: ragas.melakarta,
+					arohanam: ragas.arohanam,
+					avarohanam: ragas.avarohanam,
+				})
+				.from(ragas)
+				.orderBy(asc(ragas.name)),
+			db
+				.select({ ragaId: compositions.ragaId, value: count(compositions.id) })
+				.from(compositions)
+				.groupBy(compositions.ragaId),
+		]);
+		const workCount = new Map(works.map((w) => [w.ragaId, w.value]));
+		return list.map((r) => ({ ...r, works: workCount.get(r.id) ?? 0 }));
+	} catch (err) {
+		console.error("[getRagaIndexFromDb]", err);
+		return [];
+	}
+}
+
+/** Every composition with its raga and composer, for the compositions index. */
+export async function getCompositionIndexFromDb() {
+	const env = await getEnv();
+	if (!env) return [];
+	const db = getDb(env.DB);
+	try {
+		return await db
+			.select({
+				id: compositions.id,
+				title: compositions.title,
+				slug: compositions.slug,
+				tala: compositions.tala,
+				type: compositions.type,
+				language: compositions.language,
+				ragaName: ragas.name,
+				ragaSlug: ragas.slug,
+				composerName: composers.name,
+				composerSlug: composers.slug,
+			})
+			.from(compositions)
+			.leftJoin(ragas, eq(compositions.ragaId, ragas.id))
+			.leftJoin(composers, eq(compositions.composerId, composers.id))
+			.orderBy(asc(compositions.title));
+	} catch (err) {
+		console.error("[getCompositionIndexFromDb]", err);
+		return [];
+	}
+}
+
+/** One composition with its raga and composer, or null when the slug is unknown. */
+export async function getCompositionBySlugFromDb(slug: string) {
+	const env = await getEnv();
+	if (!env) return null;
+	const db = getDb(env.DB);
+	try {
+		const [row] = await db
+			.select({ composition: compositions, raga: ragas, composer: composers })
+			.from(compositions)
+			.leftJoin(ragas, eq(compositions.ragaId, ragas.id))
+			.leftJoin(composers, eq(compositions.composerId, composers.id))
+			.where(eq(compositions.slug, slug))
+			.limit(1);
+		return row ?? null;
+	} catch (err) {
+		console.error("[getCompositionBySlugFromDb]", err);
+		return null;
 	}
 }
